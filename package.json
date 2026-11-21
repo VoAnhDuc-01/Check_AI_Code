@@ -1,0 +1,14 @@
+{
+  "name": "codeorigin-ai-detector",
+  "version": "1.0.0",
+  "description": "CodeOrigin — Ứng dụng phát hiện mã nguồn do AI tạo bằng phân tích đa tín hiệu (Stylometry, Entropy, Structural Forensics) và tuỳ chọn Gemini Deep Analysis.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/engine.test.mjs",
+    "cli": "node cli.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

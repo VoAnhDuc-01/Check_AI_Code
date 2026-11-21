@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeOrigin — Trình kiểm tra mã nguồn AI</title>
+  <meta
+    name="description"
+    content="Phát hiện mã nguồn do AI sinh (ChatGPT, Claude, Gemini, Copilot) bằng phân tích pháp y 7 chiều, bản đồ nhiệt từng dòng và tuỳ chọn Gemini Deep Analysis."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1019'/%3E%3Cpath d='M11 10L5 16l6 6M21 10l6 6-6 6' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2338bdf8'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M8 7L3 12L8 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 7L21 12L16 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">CodeOrigin</span>
+          <span class="brand-tag">AI Code Forensics</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Chế độ phân tích">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" data-view="single" id="tab-single">
+          Kiểm tra mã
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="batch" id="tab-batch">
+          Quét dự án
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="compare" id="tab-compare">
+          So sánh A / B
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="history" id="tab-history">
+          Lịch sử <span class="tab-count" id="history-count">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn" id="btn-open-settings" title="Cấu hình Gemini Deep Analysis">
+          <span class="status-dot" id="gemini-status-dot"></span>
+          <span>Gemini Deep</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-open-methodology" aria-label="Phương pháp phát hiện" title="Phương pháp & Giới hạn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="Chuyển giao diện Sáng / Tối" title="Chuyển giao diện Sáng / Tối">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ================================================================
+           VIEW 1: SINGLE CODE ANALYZER
+           ================================================================ -->
+      <section class="view-panel is-active" id="view-single" role="tabpanel" aria-labelledby="tab-single">
+        <div class="studio-grid">
+          <!-- Left: Code Input Studio -->
+          <div class="panel editor-panel" id="drop-zone-single">
+            <div class="panel-header">
+              <div class="panel-title-group">
+                <h1 class="panel-title">Mã nguồn đầu vào</h1>
+                <span class="file-chip is-hidden" id="active-filename-chip"></span>
+              </div>
+              <div class="panel-controls">
+                <label class="sr-only" for="lang-select">Ngôn ngữ lập trình</label>
+                <select id="lang-select" class="select-input">
+                  <option value="auto">Tự động nhận diện</option>
+                  <option value="javascript">JavaScript</option>
+                  <option value="typescript">TypeScript</option>
+                  <option value="python">Python</option>
+                  <option value="java">Java</option>
+                  <option value="cpp">C / C++</option>
+                  <option value="csharp">C#</option>
+                  <option value="go">Go</option>
+                  <option value="rust">Rust</option>
+                  <option value="php">PHP</option>
+                  <option value="sql">SQL</option>
+                  <option value="html">HTML</option>
+                  <option value="css">CSS / SCSS</option>
+                  <option value="shell">Shell / Bash</option>
+                  <option value="ruby">Ruby</option>
+                  <option value="kotlin">Kotlin</option>
+                  <option value="swift">Swift</option>
+                </select>
+                <label class="btn btn-subtle btn-sm" for="single-file-input">
+                  Tải tệp
+                  <input type="file" id="single-file-input" class="sr-only" />
+                </label>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-code">Xoá</button>
+              </div>
+            </div>
+
+            <!-- Sample Presets Strip -->
+            <div class="sample-strip" aria-label="Mẫu thử nhanh">
+              <span class="sample-label">Mẫu thử:</span>
+              <div class="sample-pills" id="sample-pills"></div>
+            </div>
+
+            <!-- Code Editor with Line Gutter -->
+            <div class="editor-wrap">
+              <div class="line-gutter" id="editor-gutter" aria-hidden="true">1</div>
+              <label class="sr-only" for="code-input">Nhập hoặc dán mã nguồn cần kiểm tra</label>
+              <textarea
+                id="code-input"
+                class="code-textarea"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                placeholder="Dán đoạn code cần kiểm tra vào đây, hoặc kéo thả tệp mã nguồn (.js, .ts, .py, .java, .cpp, .go, .rs...)&#10;&#10;Mẹo: Nhấn Ctrl + Enter để phân tích ngay."
+              ></textarea>
+              <div class="drop-overlay" id="single-drop-overlay" aria-hidden="true">
+                <div class="drop-overlay-card">Thả tệp mã nguồn để kiểm tra ngay</div>
+              </div>
+            </div>
+
+            <!-- Editor Footer Bar -->
+            <div class="editor-footer">
+              <div class="editor-meta">
+                <span id="editor-stats">0 dòng · 0 ký tự</span>
+                <label class="toggle-inline">
+                  <input type="checkbox" id="live-scan-toggle" />
+                  <span>Tự động quét</span>
+                </label>
+              </div>
+              <div class="editor-cta-group">
+                <button type="button" class="btn btn-secondary" id="btn-deep-analyze" title="Kết hợp phân tích cục bộ + Gemini 3.8 Flash">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                  </svg>
+                  <span>Chuyên sâu (Gemini)</span>
+                </button>
+                <button type="button" class="btn btn-primary" id="btn-analyze">
+                  <span>Phân tích ngay</span>
+                  <kbd class="kbd">Ctrl↵</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Results Dashboard -->
+          <div class="panel results-panel" aria-live="polite">
+            <!-- Empty State -->
+            <div class="empty-state" id="results-empty">
+              <div class="empty-radar" aria-hidden="true">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.5"/>
+                  <circle cx="32" cy="32" r="19" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <circle cx="32" cy="32" r="10" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+                  <path d="M32 32L51 18" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="32" cy="32" r="3" fill="var(--accent)"/>
+                </svg>
+              </div>
+              <h2>Sẵn sàng phân tích pháp y mã nguồn</h2>
+              <p>
+                CodeOrigin kiểm tra <strong>7 chiều tín hiệu độc lập</strong> hoàn toàn cục bộ trên máy của bạn
+                (không gửi code ra ngoài), phát hiện dấu vân tay của ChatGPT, Claude, Gemini và Copilot.
+              </p>
+              <div class="feature-mini-grid">
+                <div class="feature-mini-item">
+                  <strong>Văn phong Comment</strong>
+                  <span>Phát hiện comment tường thuật từng bước (EN & VI), docstring khuôn mẫu, placeholder AI.</span>
+                </div>
+                <div class="feature-mini-item">
+                  <strong>Nhịp cấu trúc & Entropy</strong>
+                  <span>Đo độ đồng đều khối code, chu kỳ comment-blank và biến thiên Entropy cục bộ.</span>
+                </div>
+                <div class="feature-mini-item">
+                  <strong>Dấu vết ẩn (Forensics)</strong>
+                  <span>Soi gạch ngang em-dash (—), ký tự zero-width ẩn, dấu ngoặc cong & rò rỉ markdown.</span>
+                </div>
+                <div class="feature-mini-item">
+                  <strong>Chống báo nhầm</strong>
+                  <span>Tự động nhận diện dấu vết tự nhiên của con người và hiệu chỉnh cho đoạn code ngắn.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Results Content -->
+            <div class="results-body is-hidden" id="results-body">
+              <!-- Hero Verdict Card -->
+              <div class="verdict-card" id="verdict-card">
+                <div class="gauge-box">
+                  <svg class="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="gauge-track" cx="60" cy="60" r="50" />
+                    <circle class="gauge-fill" id="gauge-fill" cx="60" cy="60" r="50" />
+                  </svg>
+                  <div class="gauge-center">
+                    <span class="gauge-value" id="gauge-value">0%</span>
+                    <span class="gauge-caption">Khả năng AI</span>
+                  </div>
+                </div>
+
+                <div class="verdict-info">
+                  <div class="verdict-badges">
+                    <span class="badge" id="verdict-badge">—</span>
+                    <span class="badge badge-neutral" id="confidence-badge">Độ tin cậy: —</span>
+                    <span class="badge badge-neutral" id="language-badge">—</span>
+                    <span class="meta-timing" id="elapsed-badge">0 ms</span>
+                  </div>
+                  <h2 class="verdict-title" id="verdict-title">—</h2>
+                  <p class="verdict-summary" id="verdict-summary"></p>
+                  <div class="verdict-style-row">
+                    <span class="style-label">Hồ sơ văn phong:</span>
+                    <span id="style-profile">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Warnings strip -->
+              <div class="warnings-box is-hidden" id="warnings-box"></div>
+
+              <!-- Optional Gemini Deep Analysis Result Card -->
+              <div class="deep-card is-hidden" id="deep-card">
+                <div class="deep-header">
+                  <div class="deep-title-group">
+                    <span class="badge badge-accent">Gemini 3.8 Flash · Hybrid Ensemble</span>
+                    <strong id="deep-ensemble-score">Điểm kết hợp: —</strong>
+                  </div>
+                  <span class="deep-subscore" id="deep-subscore"></span>
+                </div>
+                <p class="deep-summary" id="deep-summary"></p>
+                <div class="deep-lists" id="deep-lists"></div>
+              </div>
+
+              <!-- Export & Result Sub-Tabs Bar -->
+              <div class="result-toolbar">
+                <div class="subtabs" role="tablist" aria-label="Chi tiết báo cáo">
+                  <button type="button" class="subtab is-active" role="tab" aria-selected="true" data-subtab="overview">
+                    Tổng quan 7 chiều
+                  </button>
+                  <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="findings">
+                    Bằng chứng <span class="subtab-pill" id="findings-count">0</span>
+                  </button>
+                  <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="heatmap">
+                    Bản đồ nhiệt dòng
+                  </button>
+                </div>
+                <div class="export-actions">
+                  <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-md">Sao chép MD</button>
+                  <button type="button" class="btn btn-ghost btn-xs" id="btn-download-json">Tải JSON</button>
+                </div>
+              </div>
+
+              <!-- Subtab 1: Overview & 7-Dimension Radar -->
+              <div class="subtab-panel is-active" id="subtab-overview">
+                <div class="overview-split">
+                  <div class="radar-card">
+                    <div class="card-subtitle">Biểu đồ dấu vân tay 7 chiều</div>
+                    <div class="radar-wrap" id="radar-container"></div>
+                  </div>
+                  <div class="dimensions-card">
+                    <div class="card-subtitle">Điểm chi tiết từng chiều</div>
+                    <div class="dimensions-list" id="dimensions-list"></div>
+                  </div>
+                </div>
+                <div class="telemetry-grid" id="telemetry-grid"></div>
+              </div>
+
+              <!-- Subtab 2: Detailed Findings -->
+              <div class="subtab-panel" id="subtab-findings">
+                <div class="findings-filter-bar">
+                  <button type="button" class="filter-chip is-active" data-filter="all">Tất cả</button>
+                  <button type="button" class="filter-chip" data-filter="ai">Dấu hiệu AI</button>
+                  <button type="button" class="filter-chip" data-filter="human">Dấu hiệu Người</button>
+                </div>
+                <div class="findings-list" id="findings-list"></div>
+              </div>
+
+              <!-- Subtab 3: Line-by-Line Forensic Heatmap -->
+              <div class="subtab-panel" id="subtab-heatmap">
+                <div class="heatmap-toolbar">
+                  <div class="heatmap-legend">
+                    <span class="legend-item"><i class="dot dot-ai-high"></i>Nghi AI mạnh</span>
+                    <span class="legend-item"><i class="dot dot-ai-med"></i>Dấu hiệu AI</span>
+                    <span class="legend-item"><i class="dot dot-human"></i>Dấu hiệu Người</span>
+                  </div>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="heatmap-only-flagged" />
+                    <span>Chỉ hiện dòng có dấu hiệu</span>
+                  </label>
+                </div>
+                <div class="line-inspector-bar" id="line-inspector-bar">
+                  Di chuột hoặc bấm vào một dòng có đánh dấu màu để xem lý do chi tiết.
+                </div>
+                <div class="heatmap-code-box" id="heatmap-code-box" tabindex="0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: BATCH / PROJECT SCANNER
+           ================================================================ -->
+      <section class="view-panel" id="view-batch" role="tabpanel" aria-labelledby="tab-batch">
+        <div class="panel batch-panel">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Quét nhiều tệp / Cả thư mục dự án</h1>
+              <p class="panel-desc">Tất cả tệp được phân tích hoàn toàn cục bộ trong trình duyệt, không tải mã nguồn lên máy chủ ngoài.</p>
+            </div>
+            <div class="panel-controls">
+              <label class="btn btn-primary btn-sm" for="batch-files-input">
+                Chọn nhiều tệp
+                <input type="file" id="batch-files-input" multiple class="sr-only" />
+              </label>
+              <label class="btn btn-secondary btn-sm" for="batch-folder-input">
+                Chọn thư mục
+                <input type="file" id="batch-folder-input" webkitdirectory directory multiple class="sr-only" />
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm is-hidden" id="btn-export-batch-csv">Xuất CSV</button>
+            </div>
+          </div>
+
+          <div class="batch-dropzone" id="batch-dropzone">
+            <p><strong>Kéo thả nhiều tệp mã nguồn vào đây</strong> hoặc dùng nút Chọn tệp / Chọn thư mục ở góc phải.</p>
+            <span class="muted">Tự động bỏ qua node_modules, .git, tệp nhị phân và ảnh. Hỗ trợ JS, TS, Python, Java, C/C++, Go, Rust, PHP, SQL...</span>
+          </div>
+
+          <div class="batch-results is-hidden" id="batch-results">
+            <div class="kpi-strip" id="batch-kpi-strip"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Tệp mã nguồn</th>
+                    <th scope="col">Ngôn ngữ</th>
+                    <th scope="col" class="num">Dòng code</th>
+                    <th scope="col">Xác suất AI</th>
+                    <th scope="col">Đánh giá</th>
+                    <th scope="col">Tin cậy</th>
+                    <th scope="col" class="num">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: SIDE-BY-SIDE COMPARE (A vs B)
+           ================================================================ -->
+      <section class="view-panel" id="view-compare" role="tabpanel" aria-labelledby="tab-compare">
+        <div class="panel compare-panel">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">So sánh văn phong hai đoạn mã (A vs B)</h1>
+              <p class="panel-desc">Đối chiếu code trước/sau khi refactor hoặc so sánh bài nộp nghi ngờ với code chuẩn của lập trình viên.</p>
+            </div>
+            <div class="panel-controls">
+              <button type="button" class="btn btn-subtle btn-sm" id="btn-load-compare-demo">Nạp cặp mẫu (AI vs Người)</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-run-compare">So sánh ngay</button>
+            </div>
+          </div>
+
+          <div class="compare-inputs">
+            <div class="compare-col">
+              <label class="compare-label" for="compare-code-a">Mã nguồn A (Gốc / Đối chứng)</label>
+              <textarea id="compare-code-a" class="compare-textarea" spellcheck="false" placeholder="Dán đoạn mã nguồn A vào đây..."></textarea>
+            </div>
+            <div class="compare-col">
+              <label class="compare-label" for="compare-code-b">Mã nguồn B (Cần đối chiếu)</label>
+              <textarea id="compare-code-b" class="compare-textarea" spellcheck="false" placeholder="Dán đoạn mã nguồn B vào đây..."></textarea>
+            </div>
+          </div>
+
+          <div class="compare-output is-hidden" id="compare-output"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: LOCAL HISTORY
+           ================================================================ -->
+      <section class="view-panel" id="view-history" role="tabpanel" aria-labelledby="tab-history">
+        <div class="panel history-panel">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Lịch sử kiểm tra gần đây</h1>
+              <p class="panel-desc">Lưu cục bộ trong trình duyệt của bạn (tối đa 25 bản ghi gần nhất).</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-history">Xoá toàn bộ lịch sử</button>
+          </div>
+          <div class="history-list" id="history-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Popover for Dimension Info Tooltip -->
+  <div id="dim-popover" popover="auto" class="info-popover">
+    <strong id="dim-popover-title"></strong>
+    <p id="dim-popover-body"></p>
+  </div>
+
+  <!-- Settings Dialog (Optional Gemini 3.8 Flash Deep Mode) -->
+  <dialog id="settings-dialog" class="modal-dialog" closedby="any">
+    <form method="dialog" class="modal-card" id="settings-form">
+      <div class="modal-header">
+        <h2>Cài đặt Phân tích chuyên sâu (Gemini)</h2>
+        <button type="button" class="icon-btn" data-close-dialog="settings-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          Mặc định, <strong>CodeOrigin chạy 100% cục bộ, miễn phí và ngoại tuyến</strong> bằng động cơ 7 chiều.
+          Nếu muốn kết hợp thêm đánh giá ngữ nghĩa sâu từ <code>gemini-3.8-flash</code> (Interactions API với <code>store: false</code>),
+          bạn có thể nhập Gemini API Key bên dưới.
+        </p>
+
+        <div class="server-key-banner is-hidden" id="server-key-banner">
+          Máy chủ cục bộ đã có biến môi trường <code>GEMINI_API_KEY</code> sẵn sàng. Bạn không cần nhập thêm key.
+        </div>
+
+        <div class="form-field">
+          <label for="gemini-key-input">Gemini API Key (tuỳ chọn)</label>
+          <div class="input-with-btn">
+            <input
+              type="password"
+              id="gemini-key-input"
+              class="text-input"
+              placeholder="AIza..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-key-vis">Hiện</button>
+          </div>
+          <small class="field-hint">
+            Key chỉ lưu tạm trong <code>sessionStorage</code> của tab trình duyệt hiện tại và tự động xoá khi bạn đóng tab.
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-remove-key">Xoá Key</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-subtle" data-close-dialog="settings-dialog">Huỷ</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-settings">Lưu cấu hình</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Methodology Dialog -->
+  <dialog id="methodology-dialog" class="modal-dialog" closedby="any">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>Phương pháp phát hiện & Giới hạn khoa học</h2>
+        <button type="button" class="icon-btn" data-close-dialog="methodology-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body methodology-content">
+        <p>
+          Không có công cụ nào trên thế giới có thể khẳng định 100% tuyệt đối một đoạn mã do AI hay con người viết chỉ qua văn bản tĩnh.
+          <strong>CodeOrigin</strong> được thiết kế theo hướng <strong>minh bạch bằng chứng</strong> thay vì đưa ra một con số "hộp đen":
+        </p>
+        <ol>
+          <li><strong>Phong cách Comment & Docstring:</strong> Phát hiện lối tường thuật từng bước (EN & VI), câu giải thích sách giáo khoa trùng lặp code, docstring chuẩn hoá dày đặc, và placeholder AI.</li>
+          <li><strong>Đặt tên & Từ vựng định danh:</strong> Phân tích tỷ lệ tên biến khuôn mẫu LLM so với tên viết tắt thực dụng và sự phân tán độ dài định danh.</li>
+          <li><strong>Nhịp cấu trúc & Đối xứng:</strong> Đo chu kỳ đều đặn <em>Comment → Khối 2–6 dòng → Dòng trống</em> và độ sạch tuyệt đối của định dạng.</li>
+          <li><strong>Mẫu phòng thủ & Boilerplate:</strong> Nhận diện guard-clause rập khuôn, thông báo lỗi câu dài lịch sự, khối <code>try/catch</code> mẫu và dữ liệu ví dụ kinh điển (Alice/Bob, John Doe).</li>
+          <li><strong>Entropy & Độ đồng đều cục bộ (Burstiness):</strong> Đo sự biến thiên độ phức tạp thông tin theo cửa sổ trượt; code AI thường "mượt" bất thường còn code người thật lên xuống tự nhiên.</li>
+          <li><strong>Dấu vết ẩn (Forensics):</strong> Phát hiện em-dash (<code>—</code>) trong comment, ký tự Unicode vô hình (zero-width space), dấu ngoặc cong và dấu vết markdown chat.</li>
+          <li><strong>Chỉ số Tự nhiên (Chống báo nhầm):</strong> Chủ động ghi nhận dấu hiệu người thật (comment đời thường, mã ticket, code bị comment-out, lệnh debug nhanh) để kéo điểm xuống và hạ độ tin cậy khi mẫu quá ngắn hoặc bị minify.</li>
+        </ol>
+        <div class="callout-warning">
+          <strong>Khuyến nghị sử dụng:</strong> Luôn xem kỹ mục <em>Bằng chứng</em> và <em>Bản đồ nhiệt dòng</em> thay vì chỉ nhìn con số phần trăm. Code được chuẩn hoá qua Prettier/Black hoặc bài tập nhập môn ngắn thường ít dấu hiệu phân biệt hơn mã nguồn dự án thực tế.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-dialog="methodology-dialog">Đã hiểu</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast feedback region -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
