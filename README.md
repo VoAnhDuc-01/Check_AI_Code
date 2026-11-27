@@ -1,3 +1,8 @@
+@gemini is this ai code
+
+https://voanhduc-01.github.io/Check_AI_Code/
+
+<!--
 # CodeOrigin — Trình phát hiện mã nguồn AI
 
 Ứng dụng Web + CLI + REST API giúp phân tích và ước lượng xác suất mã nguồn do AI tạo ra (ChatGPT, Claude, Gemini, GitHub Copilot...) với cơ chế **phân tích pháp y 7 chiều minh bạch**, **bản đồ nhiệt từng dòng** và tuỳ chọn **Gemini 3.8 Flash Deep Analysis**.
@@ -63,3 +68,4 @@ Dự án đã được cấu trúc sẵn để chạy 100% tĩnh trên GitHub Pa
 3. Vào **Settings → Pages** của repo trên GitHub:
    - **Cách A (Khuyên dùng — Tự động chạy test & deploy):** Ở mục **Build and deployment → Source**, chọn **GitHub Actions**. Workflow `Deploy CodeOrigin to GitHub Pages` sẽ tự động chạy và xuất bản trang web tại `https://<TEN_GITHUB_CUA_BAN>.github.io/<TEN_REPO>/`.
    - **Cách B (Đơn giản không cần Actions):** Ở mục **Source**, chọn **Deploy from a branch** → Branch **`main`** → Folder **`/ (root)`** → **Save**.
+  -->
